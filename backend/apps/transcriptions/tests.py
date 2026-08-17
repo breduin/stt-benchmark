@@ -3,7 +3,7 @@ from unittest.mock import patch
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.credentials.models import ProviderCredential
-from apps.transcriptions.models import Comparison
+from apps.transcriptions.models import AudioFile, Comparison
 from stt.adapters.base import Transcript
 from stt.exceptions import ProviderError, ProviderTimeout
 from stt.highlight import highlight_texts
@@ -100,3 +100,33 @@ def test_provider_4xx_no_retry_failed(auth_client, user):
             format="json",
         )
     assert created.data["results"][0]["status"] == "failed"
+
+
+def test_audio_file_deleted_after_all_engines(auth_client, user):
+    cred = ProviderCredential(user=user, provider="nexara")
+    cred.set_api_key("key-0001")
+    cred.set_extra({})
+    cred.save()
+    upload = auth_client.post("/api/audio/", {"file": _audio()}, format="multipart")
+    audio = AudioFile.objects.get(pk=upload.data["id"])
+    stored_name = audio.file.name
+    storage = audio.file.storage
+    assert storage.exists(stored_name)
+
+    with patch("apps.transcriptions.tasks.get_adapter") as mocked:
+        mocked.return_value.transcribe.return_value = Transcript(text="готово", raw={})
+        created = auth_client.post(
+            "/api/comparisons/",
+            {"audio_id": audio.id, "engine_ids": ["nexara"]},
+            format="json",
+        )
+    assert created.status_code == 201
+    audio.refresh_from_db()
+    assert audio.original_name == "sample.mp3"
+    assert not audio.file
+    assert not storage.exists(stored_name)
+    detail = auth_client.get(f"/api/comparisons/{created.data['id']}/")
+    assert detail.data["results"][0]["duration_ms"] is not None
+    ratings = auth_client.get("/api/ratings/me/")
+    assert ratings.data["rows"][0]["audio_name"] == "sample.mp3"
+    assert ratings.data["rows"][0]["comparison_id"] == created.data["id"]

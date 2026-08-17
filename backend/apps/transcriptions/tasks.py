@@ -8,7 +8,7 @@ from stt.adapters.base import Credentials
 from stt.catalog import get_engine
 from stt.exceptions import ProviderError, ProviderTimeout
 
-from .models import Comparison, TranscriptionResult
+from .models import AudioFile, Comparison, TranscriptionResult
 
 
 @shared_task(
@@ -60,7 +60,19 @@ def transcribe_engine(self, result_id: int) -> None:
         result.comparison.refresh_status()
 
 
+def delete_audio_bytes(audio: AudioFile) -> None:
+    busy = audio.comparisons.filter(
+        status__in=[Comparison.Status.PENDING, Comparison.Status.RUNNING]
+    ).exists()
+    if busy or not audio.file:
+        return
+    audio.file.delete(save=False)
+    audio.file = ""
+    audio.save(update_fields=["file"])
+
+
 @shared_task(ignore_result=True)
 def finalize_comparison(comparison_id: int) -> None:
-    comparison = Comparison.objects.get(pk=comparison_id)
+    comparison = Comparison.objects.select_related("audio").get(pk=comparison_id)
     comparison.refresh_status()
+    delete_audio_bytes(comparison.audio)

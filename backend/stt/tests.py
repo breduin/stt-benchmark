@@ -66,9 +66,33 @@ def test_yandex_parses_ndjson_stream(tmp_path):
     created.json.return_value = {"id": "op-1"}
     done = Mock(status_code=200)
     done.text = (
-        '{"sessionUuid": {"uuid": "1"}, "final": {"alternatives": [{"text": "сырой"}]}}\n'
-        '{"sessionUuid": {"uuid": "1"}, "finalRefinement": {"normalizedText": {"alternatives": [{"text": "нормализованный"}]}}}\n'
+        '{"result": {"sessionUuid": {"uuid": "1"}, "final": {"alternatives": [{"text": "сырой"}]}}}\n'
+        '{"result": {"sessionUuid": {"uuid": "1"}, "finalRefinement": {"normalizedText": {"alternatives": [{"text": "нормализованный"}]}}}}\n'
     )
+    with patch("stt.adapters.yandex.request_with_retry", side_effect=[created, done]):
+        result = YandexAdapter().transcribe(str(audio), Credentials(api_key="k"))
+    assert result.text == "нормализованный"
+
+
+def test_yandex_parses_pretty_printed_stream(tmp_path):
+    audio = tmp_path / "a.mp3"
+    audio.write_bytes(b"data")
+    created = Mock(status_code=200)
+    created.json.return_value = {"id": "op-1"}
+    done = Mock(status_code=200)
+    done.text = """{
+ "result": {
+    "sessionUuid": {"uuid": "1"},
+    "final": {"alternatives": [{"text": "сырой"}]}
+ }
+}
+{
+ "result": {
+    "sessionUuid": {"uuid": "1"},
+    "finalRefinement": {"normalizedText": {"alternatives": [{"text": "нормализованный"}]}}
+ }
+}
+"""
     with patch("stt.adapters.yandex.request_with_retry", side_effect=[created, done]):
         result = YandexAdapter().transcribe(str(audio), Credentials(api_key="k"))
     assert result.text == "нормализованный"

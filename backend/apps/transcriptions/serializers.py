@@ -37,6 +37,7 @@ class AudioFileSerializer(serializers.ModelSerializer):
 
 class TranscriptionResultSerializer(serializers.ModelSerializer):
     tokens = serializers.SerializerMethodField()
+    duration_ms = serializers.SerializerMethodField()
 
     class Meta:
         model = TranscriptionResult
@@ -50,6 +51,7 @@ class TranscriptionResultSerializer(serializers.ModelSerializer):
             "tokens",
             "started_at",
             "finished_at",
+            "duration_ms",
         )
 
     def get_tokens(self, obj):
@@ -57,6 +59,11 @@ class TranscriptionResultSerializer(serializers.ModelSerializer):
         if not mapping:
             return None
         return mapping.get(obj.id)
+
+    def get_duration_ms(self, obj):
+        if not obj.started_at or not obj.finished_at:
+            return None
+        return max(0, int((obj.finished_at - obj.started_at).total_seconds() * 1000))
 
 
 class ComparisonSerializer(serializers.ModelSerializer):

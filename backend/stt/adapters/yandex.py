@@ -21,6 +21,15 @@ CONTAINER_BY_EXT = {
     ".webm": "OGG_OPUS",
 }
 
+STREAM_KEYS = {
+    "final",
+    "finalRefinement",
+    "final_refinement",
+    "partial",
+    "sessionUuid",
+    "session_uuid",
+}
+
 
 class YandexAdapter:
     def transcribe(self, audio_path: str, credentials: Credentials) -> Transcript:
@@ -31,7 +40,7 @@ class YandexAdapter:
             "Authorization": f"Api-Key {credentials.api_key}",
             "Content-Type": "application/json",
         }
-        payload = {
+        request_payload = {
             "content": content,
             "recognitionModel": {
                 "model": "general",
@@ -44,7 +53,9 @@ class YandexAdapter:
                 },
             },
         }
-        response = request_with_retry("POST", RECOGNIZE_URL, headers=headers, json=payload, timeout=120)
+        response = request_with_retry(
+            "POST", RECOGNIZE_URL, headers=headers, json=request_payload, timeout=120
+        )
         if response.status_code >= 400:
             raise ProviderError(self._error_text(response), status_code=response.status_code)
         operation = response.json()
@@ -70,13 +81,11 @@ class YandexAdapter:
                 raise ProviderError(f"Yandex вернул невалидный JSON: {exc}") from exc
             if not data:
                 return None
-            payload = data[0] if len(data) == 1 else data
-            if isinstance(payload, dict) and payload.get("done") is False:
-                return None
-            text = self._extract_text(payload)
+            text = self._extract_text(data)
             if text is None:
-                return None
-            return Transcript(text=text, raw=payload if isinstance(payload, dict) else {"chunks": data})
+                raise ProviderError("Yandex не вернул текст распознавания")
+            raw = data[0] if len(data) == 1 and isinstance(data[0], dict) else {"chunks": data}
+            return Transcript(text=text, raw=raw)
 
         return poll_until(_check)
 
@@ -124,37 +133,48 @@ class YandexAdapter:
         return None
 
     @classmethod
-    def _extract_text(cls, data) -> str | None:
-        if isinstance(data, dict):
-            if data.get("error"):
-                raise ProviderError(str(data["error"]))
-            items = data.get("result") or data.get("response") or data.get("chunks")
-            if items is None:
-                items = [data]
-        elif isinstance(data, list):
-            items = data
-        else:
-            return None
+    def _unwrap_items(cls, data) -> list[dict]:
+        if isinstance(data, list):
+            items: list[dict] = []
+            for item in data:
+                items.extend(cls._unwrap_items(item))
+            return items
+        if not isinstance(data, dict):
+            return []
+        inner = data.get("result")
+        if inner is None:
+            inner = data.get("response")
+        if isinstance(inner, list):
+            return cls._unwrap_items(inner)
+        if isinstance(inner, dict) and STREAM_KEYS.intersection(inner):
+            return [inner]
+        chunks = data.get("chunks")
+        if isinstance(chunks, list):
+            return cls._unwrap_items(chunks)
+        return [data]
 
+    @classmethod
+    def _extract_text(cls, data) -> str | None:
+        if isinstance(data, dict) and data.get("error"):
+            raise ProviderError(str(data["error"]))
         finals: list[str] = []
         refinements: list[str] = []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
+        partials: list[str] = []
+        for item in cls._unwrap_items(data):
             final_text = cls._first_alt_text(item.get("final"))
             if final_text:
                 finals.append(final_text)
-            refinement = item.get("finalRefinement") or {}
+            refinement = item.get("finalRefinement") or item.get("final_refinement") or {}
             if isinstance(refinement, dict):
-                refined = cls._first_alt_text(refinement.get("normalizedText"))
+                refined = cls._first_alt_text(
+                    refinement.get("normalizedText") or refinement.get("normalized_text")
+                )
                 if refined:
                     refinements.append(refined)
-            if not item.get("final") and not item.get("finalRefinement"):
-                nested = item.get("result") or item
-                nested_text = cls._first_alt_text(nested)
-                if nested_text:
-                    finals.append(nested_text)
-        texts = refinements or finals
+            partial_text = cls._first_alt_text(item.get("partial"))
+            if partial_text:
+                partials.append(partial_text)
+        texts = refinements or finals or partials[-1:]
         if texts:
             return " ".join(texts).strip()
         return None

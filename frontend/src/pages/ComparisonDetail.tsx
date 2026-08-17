@@ -11,7 +11,17 @@ type Result = {
   error: string;
   score: number | null;
   tokens: Token[] | null;
+  duration_ms: number | null;
 };
+
+function formatDuration(ms: number | null): string {
+  if (ms == null) return "";
+  const sec = ms / 1000;
+  if (sec < 60) return `${sec.toFixed(1).replace(".", ",")} с`;
+  const minutes = Math.floor(sec / 60);
+  const seconds = Math.round(sec % 60);
+  return `${minutes} мин ${seconds} с`;
+}
 
 export function ComparisonDetail() {
   const params = useParams();
@@ -60,7 +70,10 @@ export function ComparisonDetail() {
           {(result: Result) => (
             <article class="card">
               <h2>{names()[result.engine_id] || result.engine_id}</h2>
-              <p class="muted">{result.status}</p>
+              <p class="muted">
+                {result.status}
+                {result.duration_ms != null ? ` · ${formatDuration(result.duration_ms)}` : ""}
+              </p>
               <Show when={result.error}><p class="error">{result.error}</p></Show>
               <div class="transcript">
                 <Show
