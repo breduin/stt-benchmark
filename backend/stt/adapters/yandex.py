@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 
 from stt.adapters.base import Credentials, Transcript
@@ -63,13 +64,19 @@ class YandexAdapter:
                 return None
             if result.status_code >= 400:
                 raise ProviderError(self._error_text(result), status_code=result.status_code)
-            data = result.json()
-            if isinstance(data, dict) and data.get("done") is False:
+            try:
+                data = self._parse_stream(result.text)
+            except json.JSONDecodeError as exc:
+                raise ProviderError(f"Yandex вернул невалидный JSON: {exc}") from exc
+            if not data:
                 return None
-            text = self._extract_text(data)
+            payload = data[0] if len(data) == 1 else data
+            if isinstance(payload, dict) and payload.get("done") is False:
+                return None
+            text = self._extract_text(payload)
             if text is None:
                 return None
-            return Transcript(text=text, raw=data if isinstance(data, dict) else {"chunks": data})
+            return Transcript(text=text, raw=payload if isinstance(payload, dict) else {"chunks": data})
 
         return poll_until(_check)
 
@@ -84,35 +91,70 @@ class YandexAdapter:
         return str(payload)
 
     @staticmethod
-    def _extract_text(data) -> str | None:
-        chunks = data
+    def _parse_stream(body: str) -> list:
+        body = (body or "").strip()
+        if not body:
+            return []
+        try:
+            parsed = json.loads(body)
+            return parsed if isinstance(parsed, list) else [parsed]
+        except json.JSONDecodeError:
+            pass
+        chunks: list = []
+        decoder = json.JSONDecoder()
+        idx = 0
+        length = len(body)
+        while idx < length:
+            while idx < length and body[idx].isspace():
+                idx += 1
+            if idx >= length:
+                break
+            obj, end = decoder.raw_decode(body, idx)
+            chunks.append(obj)
+            idx = end
+        return chunks
+
+    @staticmethod
+    def _first_alt_text(container) -> str | None:
+        if not isinstance(container, dict):
+            return None
+        alternatives = container.get("alternatives") or []
+        if alternatives and alternatives[0].get("text"):
+            return alternatives[0]["text"]
+        return None
+
+    @classmethod
+    def _extract_text(cls, data) -> str | None:
         if isinstance(data, dict):
             if data.get("error"):
                 raise ProviderError(str(data["error"]))
-            chunks = data.get("result") or data.get("response") or data.get("chunks") or data
-        texts: list[str] = []
-        if isinstance(chunks, list):
-            items = chunks
-        elif isinstance(chunks, dict):
-            items = chunks.get("result") or chunks.get("chunks") or [chunks]
+            items = data.get("result") or data.get("response") or data.get("chunks")
+            if items is None:
+                items = [data]
+        elif isinstance(data, list):
+            items = data
         else:
             return None
 
+        finals: list[str] = []
+        refinements: list[str] = []
         for item in items:
             if not isinstance(item, dict):
                 continue
-            alt = None
-            final = item.get("final") or item.get("result") or item
-            if isinstance(final, dict):
-                alternatives = (
-                    final.get("alternatives")
-                    or (final.get("finalRefinement") or {}).get("normalizedText", {}).get("alternatives")
-                    or []
-                )
-                if alternatives:
-                    alt = alternatives[0].get("text")
-            if alt:
-                texts.append(alt)
+            final_text = cls._first_alt_text(item.get("final"))
+            if final_text:
+                finals.append(final_text)
+            refinement = item.get("finalRefinement") or {}
+            if isinstance(refinement, dict):
+                refined = cls._first_alt_text(refinement.get("normalizedText"))
+                if refined:
+                    refinements.append(refined)
+            if not item.get("final") and not item.get("finalRefinement"):
+                nested = item.get("result") or item
+                nested_text = cls._first_alt_text(nested)
+                if nested_text:
+                    finals.append(nested_text)
+        texts = refinements or finals
         if texts:
             return " ".join(texts).strip()
         return None

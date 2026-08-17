@@ -53,13 +53,25 @@ def test_yandex_parses_operation(tmp_path):
     created = Mock(status_code=200)
     created.json.return_value = {"id": "op-1"}
     done = Mock(status_code=200)
-    done.json.return_value = {
-        "done": True,
-        "result": [{"final": {"alternatives": [{"text": "текст яндекса"}]}}],
-    }
+    done.text = '{"done": true, "result": [{"final": {"alternatives": [{"text": "текст яндекса"}]}}]}'
     with patch("stt.adapters.yandex.request_with_retry", side_effect=[created, done]):
         result = YandexAdapter().transcribe(str(audio), Credentials(api_key="k"))
     assert "текст яндекса" in result.text
+
+
+def test_yandex_parses_ndjson_stream(tmp_path):
+    audio = tmp_path / "a.mp3"
+    audio.write_bytes(b"data")
+    created = Mock(status_code=200)
+    created.json.return_value = {"id": "op-1"}
+    done = Mock(status_code=200)
+    done.text = (
+        '{"sessionUuid": {"uuid": "1"}, "final": {"alternatives": [{"text": "сырой"}]}}\n'
+        '{"sessionUuid": {"uuid": "1"}, "finalRefinement": {"normalizedText": {"alternatives": [{"text": "нормализованный"}]}}}\n'
+    )
+    with patch("stt.adapters.yandex.request_with_retry", side_effect=[created, done]):
+        result = YandexAdapter().transcribe(str(audio), Credentials(api_key="k"))
+    assert result.text == "нормализованный"
 
 
 def test_shopot_plain_text(tmp_path):
