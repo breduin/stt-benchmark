@@ -1,0 +1,195 @@
+{
+  "providers": [
+    {
+      "id": "yandex",
+      "display_name": "Yandex SpeechKit",
+      "extra_fields": ["folder_id"]
+    },
+    {
+      "id": "shopot",
+      "display_name": "Шопот"
+    },
+    {
+      "id": "nexara",
+      "display_name": "Nexara"
+    },
+    {
+      "id": "palatine",
+      "display_name": "Palatine Speech"
+    },
+    {
+      "id": "routerai",
+      "display_name": "RouterAI"
+    }
+  ],
+  "engines": [
+    {
+      "id": "yandex",
+      "provider": "yandex",
+      "model": "general",
+      "display_name": "Yandex SpeechKit (async general)",
+      "api_mode": "native",
+      "price_display": "0,01321666 ₽ / сек двухканального аудио; минимум 15 с; каналы округляются вверх до чётного. Ориентир 1 мин моно ≈ 0,79 ₽",
+      "price_unit": "per_second_2ch",
+      "source_url": "https://yandex.cloud/ru-kz/docs/speechkit/pricing",
+      "price_updated_at": "2026-08-17",
+      "notes": "Моно считается как 2 канала"
+    },
+    {
+      "id": "shopot",
+      "provider": "shopot",
+      "model": null,
+      "display_name": "Шопот",
+      "api_mode": "native",
+      "price_display": "от 2 ₽/мин (подписка) / до 10 ₽/мин без подписки; API требует баланс ≥ 60 мин",
+      "price_unit": "range",
+      "source_url": "https://shopot.ai/",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "nexara",
+      "provider": "nexara",
+      "model": "nexara-ru",
+      "display_name": "Nexara",
+      "api_mode": "native",
+      "price_display": "0,36 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://docs.nexara.ru/pricing",
+      "price_updated_at": "2026-08-17",
+      "notes": "whisper-1 и nexara-ru по одной ставке"
+    },
+    {
+      "id": "palatine",
+      "provider": "palatine",
+      "model": "palatine_large_highspeed",
+      "display_name": "Palatine large highspeed",
+      "api_mode": "native",
+      "price_display": "0,29 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://speech.palatine.ru/",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:qwen/qwen3-asr-0.6b",
+      "provider": "routerai",
+      "model": "qwen/qwen3-asr-0.6b",
+      "display_name": "RouterAI · Qwen3 ASR 0.6B",
+      "api_mode": "transcriptions",
+      "price_display": "0,02 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/qwen/qwen3-asr-0.6b",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:openai/whisper-large-v3-turbo",
+      "provider": "routerai",
+      "model": "openai/whisper-large-v3-turbo",
+      "display_name": "RouterAI · Whisper Large V3 Turbo",
+      "api_mode": "transcriptions",
+      "price_display": "0,02 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/openai/whisper-large-v3-turbo",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:qwen/qwen3-asr-1.7b",
+      "provider": "routerai",
+      "model": "qwen/qwen3-asr-1.7b",
+      "display_name": "RouterAI · Qwen3 ASR 1.7B",
+      "api_mode": "transcriptions",
+      "price_display": "0,05 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/qwen/qwen3-asr-1.7b",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:nvidia/parakeet-tdt-0.6b-v3",
+      "provider": "routerai",
+      "model": "nvidia/parakeet-tdt-0.6b-v3",
+      "display_name": "RouterAI · Parakeet TDT 0.6B v3",
+      "api_mode": "transcriptions",
+      "price_display": "0,16 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/nvidia/parakeet-tdt-0.6b-v3",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:x-ai/grok-stt-1.0",
+      "provider": "routerai",
+      "model": "x-ai/grok-stt-1.0",
+      "display_name": "RouterAI · Grok STT 1.0",
+      "api_mode": "transcriptions",
+      "price_display": "0,18 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/x-ai/grok-stt-1.0",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:mistralai/voxtral-mini-transcribe",
+      "provider": "routerai",
+      "model": "mistralai/voxtral-mini-transcribe",
+      "display_name": "RouterAI · Voxtral Mini Transcribe",
+      "api_mode": "transcriptions",
+      "price_display": "0,33 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/mistralai/voxtral-mini-transcribe",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:deepgram/nova-3",
+      "provider": "routerai",
+      "model": "deepgram/nova-3",
+      "display_name": "RouterAI · Deepgram Nova-3",
+      "api_mode": "transcriptions",
+      "price_display": "0,47 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/deepgram/nova-3",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:microsoft/mai-transcribe-1.5",
+      "provider": "routerai",
+      "model": "microsoft/mai-transcribe-1.5",
+      "display_name": "RouterAI · MAI-Transcribe 1.5",
+      "api_mode": "transcriptions",
+      "price_display": "0,66 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/microsoft/mai-transcribe-1.5",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:google/chirp-3",
+      "provider": "routerai",
+      "model": "google/chirp-3",
+      "display_name": "RouterAI · Chirp 3",
+      "api_mode": "transcriptions",
+      "price_display": "1,76 ₽/мин",
+      "price_unit": "per_minute",
+      "source_url": "https://routerai.ru/models/google/chirp-3",
+      "price_updated_at": "2026-08-17",
+      "notes": ""
+    },
+    {
+      "id": "routerai:openai/gpt-4o-mini-transcribe",
+      "provider": "routerai",
+      "model": "openai/gpt-4o-mini-transcribe",
+      "display_name": "RouterAI · GPT-4o Mini Transcribe",
+      "api_mode": "transcriptions",
+      "price_display": "137 ₽ / 1M вход + 549 ₽ / 1M выход",
+      "price_unit": "per_million_tokens",
+      "source_url": "https://routerai.ru/models/openai/gpt-4o-mini-transcribe",
+      "price_updated_at": "2026-08-17",
+      "notes": "Эндпоинт transcriptions, биллинг токенами"
+    }
+  ]
+}

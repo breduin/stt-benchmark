@@ -1,0 +1,15 @@
+Django==5.2.5
+djangorestframework==3.16.1
+djangorestframework-simplejwt==5.5.1
+djoser==2.3.3
+django-cors-headers==4.7.0
+psycopg[binary]==3.2.9
+gunicorn==23.0.0
+celery==5.5.3
+redis==6.4.0
+cryptography==45.0.6
+httpx==0.28.1
+nexara==0.5.0
+pytest==8.4.1
+pytest-django==4.11.1
+python-dotenv==1.1.1
