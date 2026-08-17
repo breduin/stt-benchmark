@@ -28,7 +28,7 @@ export function ComparisonDetail() {
   const [highlight, setHighlight] = createSignal(false);
   const [error, setError] = createSignal("");
 
-  const [comparison, { refetch }] = createResource(
+  const [comparison, { refetch, mutate }] = createResource(
     () => [params.id, highlight()] as const,
     ([id, on]) => api(`/comparisons/${id}/${on ? "?highlight=1" : ""}`),
   );
@@ -46,13 +46,24 @@ export function ComparisonDetail() {
     return map;
   };
 
+  const results = () =>
+    [...(comparison()?.results || [])].sort((a: Result, b: Result) => a.id - b.id);
+
   async function score(result: Result, value: number) {
     setError("");
     await api(`/comparisons/${params.id}/results/${result.id}/score/`, {
       method: "POST",
       body: JSON.stringify({ score: value }),
     });
-    refetch();
+    mutate((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        results: (current.results || []).map((item: Result) =>
+          item.id === result.id ? { ...item, score: value } : item,
+        ),
+      };
+    });
   }
 
   return (
@@ -66,7 +77,7 @@ export function ComparisonDetail() {
       </div>
       {error() && <p class="error">{error()}</p>}
       <div class="columns">
-        <For each={comparison()?.results || []}>
+        <For each={results()}>
           {(result: Result) => (
             <article class="card">
               <h2>{names()[result.engine_id] || result.engine_id}</h2>
@@ -95,11 +106,11 @@ export function ComparisonDetail() {
                   <For each={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}>
                     {(value) => (
                       <button
-                        class="secondary"
+                        class={result.score === value ? "score-selected" : "secondary"}
                         type="button"
                         onClick={() => score(result, value)}
                       >
-                        {result.score === value ? `[${value}]` : value}
+                        {value}
                       </button>
                     )}
                   </For>

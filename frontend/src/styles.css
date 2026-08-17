@@ -61,6 +61,11 @@ button.secondary {
   color: #1b1b1b;
   border: 1px solid #cfc6b8;
 }
+button.score-selected {
+  background: #2e8b57;
+  color: #fff;
+  border: 1px solid #2e8b57;
+}
 button:disabled {
   opacity: 0.5;
 }
@@ -73,6 +78,29 @@ th, td {
   border-bottom: 1px solid #ece6dc;
   text-align: left;
   padding: 8px;
+}
+.card:has(.table-scroll) {
+  overflow: hidden;
+}
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.table-scroll table {
+  width: max-content;
+  min-width: 100%;
+}
+.table-scroll th {
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.table-scroll th:first-child,
+.table-scroll td:first-child {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 1;
 }
 .drop {
   border: 2px dashed #cfc6b8;

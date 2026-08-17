@@ -74,3 +74,4 @@ class TranscriptionResult(models.Model):
 
     class Meta:
         unique_together = ("comparison", "engine_id")
+        ordering = ["id"]
