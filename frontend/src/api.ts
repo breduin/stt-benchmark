@@ -31,13 +31,30 @@ export function clearTokens() {
   notifyAuth();
 }
 
+function errorMessage(data: unknown, fallback: string): string {
+  if (!data || typeof data !== "object") return fallback;
+  const body = data as Record<string, unknown>;
+  for (const key of ["detail", "email", "password", "engine_ids", "provider", "non_field_errors"]) {
+    const value = body[key];
+    if (typeof value === "string") return value;
+    if (Array.isArray(value) && value.length) return String(value[0]);
+  }
+  return fallback;
+}
+
 async function parse(response: Response) {
   if (response.status === 204) return {};
   const text = await response.text();
-  const data = text ? JSON.parse(text) : {};
+  let data: unknown = {};
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(text.slice(0, 180).replace(/\s+/g, " "));
+    }
+  }
   if (!response.ok) {
-    const detail = data.detail || data.email || data.password || data.engine_ids || data.provider || text;
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    throw new Error(errorMessage(data, text || `Ошибка ${response.status}`));
   }
   return data;
 }

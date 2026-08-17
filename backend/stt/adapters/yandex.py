@@ -23,16 +23,11 @@ CONTAINER_BY_EXT = {
 
 class YandexAdapter:
     def transcribe(self, audio_path: str, credentials: Credentials) -> Transcript:
-        folder_id = (credentials.extra or {}).get("folder_id")
-        if not folder_id:
-            raise ProviderError("Для Yandex нужен folder_id")
-
         path = Path(audio_path)
         container = CONTAINER_BY_EXT.get(path.suffix.lower(), "MP3")
         content = base64.b64encode(path.read_bytes()).decode()
         headers = {
             "Authorization": f"Api-Key {credentials.api_key}",
-            "x-folder-id": folder_id,
             "Content-Type": "application/json",
         }
         payload = {

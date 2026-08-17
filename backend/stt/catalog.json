@@ -2,8 +2,7 @@
   "providers": [
     {
       "id": "yandex",
-      "display_name": "Yandex SpeechKit",
-      "extra_fields": ["folder_id"]
+      "display_name": "Yandex SpeechKit"
     },
     {
       "id": "shopot",

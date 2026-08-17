@@ -58,9 +58,7 @@ def test_yandex_parses_operation(tmp_path):
         "result": [{"final": {"alternatives": [{"text": "текст яндекса"}]}}],
     }
     with patch("stt.adapters.yandex.request_with_retry", side_effect=[created, done]):
-        result = YandexAdapter().transcribe(
-            str(audio), Credentials(api_key="k", extra={"folder_id": "folder"})
-        )
+        result = YandexAdapter().transcribe(str(audio), Credentials(api_key="k"))
     assert "текст яндекса" in result.text
 
 

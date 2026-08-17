@@ -39,13 +39,14 @@ def test_credential_crud_masks_key(auth_client):
     assert auth_client.get("/api/credentials/").data == []
 
 
-def test_yandex_requires_folder_id(auth_client):
+def test_yandex_saves_without_folder_id(auth_client):
     response = auth_client.post(
         "/api/credentials/",
         {"provider": "yandex", "api_key": "abc12345"},
         format="json",
     )
-    assert response.status_code == 400
+    assert response.status_code == 201
+    assert response.data["provider"] == "yandex"
 
 
 def test_encrypt_roundtrip():

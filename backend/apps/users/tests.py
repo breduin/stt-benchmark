@@ -6,10 +6,12 @@ def test_register_and_login(api_client):
         "/api/auth/users/",
         {"email": "new@example.com", "password": "Passw0rd!pass"},
         format="json",
+        HTTP_ORIGIN="http://localhost:5173",
     )
     assert response.status_code == 201
     assert "username" not in response.data
     assert response.data["email"] == "new@example.com"
+    assert response["Content-Type"].startswith("application/json")
 
     token = api_client.post(
         "/api/auth/jwt/create/",

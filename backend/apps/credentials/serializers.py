@@ -22,14 +22,9 @@ class CredentialSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         provider = attrs.get("provider") or getattr(self.instance, "provider", None)
-        extra = attrs.get("extra") or {}
         api_key = attrs.get("api_key")
         if self.instance is None and not api_key:
             raise serializers.ValidationError({"api_key": "Обязательное поле"})
-        if provider == "yandex":
-            folder_id = extra.get("folder_id")
-            if self.instance is None and not folder_id:
-                raise serializers.ValidationError({"extra": "Для Yandex нужен folder_id"})
         request = self.context.get("request")
         if self.instance is None and request:
             exists = ProviderCredential.objects.filter(user=request.user, provider=provider).exists()
