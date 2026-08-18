@@ -109,6 +109,20 @@ def test_shopot_plain_text(tmp_path):
     assert result.text == "готовый текст"
 
 
+def test_shopot_plain_text_empty_but_completed(tmp_path):
+    audio = tmp_path / "a.mp3"
+    audio.write_bytes(b"data")
+    created = Mock(status_code=200)
+    created.json.return_value = {"id": "job-1"}
+    plain_text = Mock(status_code=200, text="", headers={"content-type": "text/plain"})
+    status = Mock(status_code=200)
+    status.content = b"{}"
+    status.json.return_value = {"status": "COMPLETED", "output": {"list": []}}
+    with patch("stt.adapters.shopot.request_with_retry", side_effect=[created, plain_text, status]):
+        result = ShopotAdapter().transcribe(str(audio), Credentials(api_key="k"))
+    assert result.text == ""
+
+
 def test_palatine_success(tmp_path):
     audio = tmp_path / "a.mp3"
     audio.write_bytes(b"data")

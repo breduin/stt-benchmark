@@ -33,6 +33,15 @@ class ShopotAdapter:
         if not job_id:
             raise ProviderError("Shopot не вернул id задачи")
 
+        def _status_payload() -> dict:
+            status_json = request_with_retry(
+                "GET",
+                STATUS_URL.format(id=job_id),
+                headers=headers,
+                timeout=60,
+            )
+            return status_json.json() if status_json.content else {}
+
         def _check():
             result = request_with_retry(
                 "GET",
@@ -43,16 +52,10 @@ class ShopotAdapter:
             if result.status_code == 409:
                 return None
             if result.status_code >= 400:
-                status_json = request_with_retry(
-                    "GET",
-                    STATUS_URL.format(id=job_id),
-                    headers=headers,
-                    timeout=60,
-                )
-                data = status_json.json() if status_json.content else {}
+                data = _status_payload()
                 status = str(data.get("transcription_status") or data.get("status") or "")
                 if status in FAILED:
-                    raise ProviderError(str(data.get("error") or data), status_code=status_json.status_code)
+                    raise ProviderError(str(data.get("error") or data), status_code=result.status_code)
                 if status not in DONE and result.status_code in {404, 409, 425}:
                     return None
                 raise ProviderError(result.text[:500], status_code=result.status_code)
@@ -66,10 +69,18 @@ class ShopotAdapter:
                     return None
                 text = _extract_shopot_text(data)
                 if text is None:
+                    if status in DONE:
+                        return Transcript(text="", raw=data if isinstance(data, dict) else {})
                     return None
                 return Transcript(text=text, raw=data if isinstance(data, dict) else {"text": text})
             text = result.text.strip()
             if not text:
+                data = _status_payload()
+                status = str(data.get("transcription_status") or data.get("status") or "")
+                if status in FAILED:
+                    raise ProviderError(str(data.get("error") or data))
+                if status in DONE:
+                    return Transcript(text="", raw=data if isinstance(data, dict) else {})
                 return None
             return Transcript(text=text, raw={"text": text})
 
